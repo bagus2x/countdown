@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countdown Survei IT CORSA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F6EBD3;
+    --navy: #11254A;
+    --navy-deep: #0E1F3F;
+    --red: #D90F2E;
+    --gold: #F2C46B;
+    --serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+    --sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body { font-family: var(--sans); background: var(--navy); color: var(--navy); }
+
+  /* =========================================================
+     TAMPILAN DASAR (portrait / layar sempit): tersusun ke bawah
+     ========================================================= */
+  .stage { display: flex; flex-direction: column; min-height: 100vh; }
+
+  .top {
+    --px: clamp(20px, 6vw, 88px);
+    background: var(--cream);
+    padding: clamp(24px, 5vw, 56px) var(--px) 0;
+  }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .brand { font-weight: 700; font-size: clamp(16px, 2.2vw, 24px); }
+  .pill {
+    border: 2px solid var(--red); color: var(--red);
+    border-radius: 999px; padding: 6px 22px;
+    font-weight: 800; font-size: 14px; letter-spacing: .16em;
+  }
+  h1 {
+    font-family: var(--serif); font-weight: 400;
+    font-size: clamp(44px, 12vw, 112px);
+    line-height: .95; letter-spacing: -.02em;
+    margin-top: clamp(20px, 4vw, 44px);
+  }
+  h1 em { color: var(--red); display: block; }
+  .lead { margin-top: 18px; font-size: clamp(16px, 2.4vw, 24px); line-height: 1.4; max-width: 44ch; }
+  .lead strong { font-weight: 800; }
+
+  .clock {
+    display: flex; align-items: flex-start; flex-wrap: wrap;
+    gap: clamp(4px, 1.4vw, 18px);
+    margin: clamp(24px, 4vw, 44px) 0 clamp(20px, 3vw, 36px);
+  }
+  .unit { text-align: center; }
+  .unit[hidden], .colon[hidden] { display: none; }
+  .num {
+    display: block;
+    font-family: var(--serif);
+    font-size: clamp(48px, 15vw, 168px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: var(--navy); color: var(--cream);
+    border-radius: 14px; padding: .08em .16em .1em; min-width: 1.9ch;
+  }
+  .label { display: block; margin-top: 10px; font-weight: 700; font-size: clamp(13px, 2vw, 18px); }
+  .colon { font-family: var(--serif); color: var(--red); font-size: clamp(36px, 11vw, 120px); line-height: 1.1; padding-top: .06em; }
+  .clock.done .num { background: var(--red); }
+  .clock.paused .num { opacity: .6; }
+
+  .sceneWrap { margin: 8px calc(-1 * var(--px)) 0; }
+  .scene { display: block; width: 100%; height: auto; }
+  .scene text { font-family: var(--serif); }
+  .scene-l { display: none; }
+
+  .bottom {
+    background: var(--navy); color: var(--cream);
+    padding: clamp(24px, 4vw, 44px) clamp(20px, 6vw, 88px) clamp(32px, 5vw, 56px);
+    flex: 1;
+  }
+  .status { font-family: var(--serif); color: var(--gold); font-size: clamp(20px, 3vw, 26px); }
+  .info { margin-top: 6px; font-size: clamp(15px, 2vw, 18px); line-height: 1.5; color: #DCD3BF; }
+  .info b { color: var(--cream); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  button {
+    font: 800 16px/1 var(--sans);
+    border: 2px solid var(--cream); border-radius: 10px;
+    padding: 15px 22px; cursor: pointer;
+    background: transparent; color: var(--cream);
+    transition: transform .12s ease;
+  }
+  button:hover { transform: translateY(-2px); }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  button.primary { background: var(--cream); color: var(--navy); }
+  button:disabled { opacity: .4; cursor: default; transform: none; }
+  .note {
+    margin-top: 26px; border: 1.5px solid #3A4E78; border-radius: 14px;
+    padding: 16px 20px; font-size: 15px; line-height: 1.5; color: #DCD3BF; max-width: 62ch;
+  }
+
+  /* Ponsel kecil: tombol memenuhi lebar */
+  @media (max-width: 520px) {
+    .actions button { flex: 1 1 100%; }
+    .pill { padding: 5px 16px; font-size: 12px; }
+  }
+
+  /* =========================================================
+     LANDSCAPE: satu layar penuh (16:9), semua ukuran skala otomatis
+     ========================================================= */
+  @media (min-aspect-ratio: 4/3) and (min-width: 900px) and (min-height: 480px) {
+    body {
+      height: 100vh; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--navy-deep);
+    }
+    .stage {
+      width: min(100vw, 177.78vh);
+      height: min(56.25vw, 100vh);
+      min-height: 0;
+      container-type: size;
+      background: var(--navy);
+    }
+    .top {
+      --px: 5cqw;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas: "bar bar" "title clock" "scene scene";
+      align-items: center;
+      padding: 2.4cqw var(--px) 0;
+    }
+    .bar { grid-area: bar; }
+    .title { grid-area: title; }
+    .clock { grid-area: clock; margin: 0; flex-wrap: nowrap; gap: .6cqw; justify-content: flex-end; }
+    .sceneWrap { grid-area: scene; margin: 1.2cqw calc(-1 * var(--px)) 0; }
+    .scene-p { display: none; }
+    .scene-l { display: block; }
+
+    .brand { font-size: 1.5cqw; }
+    .pill { font-size: 1cqw; padding: .35cqw 1.4cqw; border-width: .15cqw; }
+    h1 { font-size: 6.2cqw; margin-top: 1.2cqw; }
+    .lead { font-size: 1.5cqw; margin-top: 1cqw; max-width: 46ch; }
+
+    .num { font-size: 7.2cqw; border-radius: 1cqw; }
+    .label { font-size: 1.25cqw; margin-top: .6cqw; }
+    .colon { font-size: 5.5cqw; }
+    .clock.has-days .num { font-size: 5.2cqw; }
+    .clock.has-days .colon { font-size: 4cqw; }
+
+    .bottom {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas: "status actions" "info actions" "note note";
+      align-content: center;
+      column-gap: 3cqw;
+      padding: 1cqw 5cqw;
+    }
+    .status { grid-area: status; font-size: 1.9cqw; }
+    .info { grid-area: info; font-size: max(11px, 1.2cqw); margin-top: .3cqw; }
+    .actions { grid-area: actions; margin: 0; gap: .8cqw; align-self: center; flex-wrap: nowrap; }
+    button { font-size: max(11px, 1.15cqw); padding: .9cqw 1.5cqw; border-radius: .8cqw; border-width: .15cqw; }
+    .note { grid-area: note; margin-top: .9cqw; padding: .5cqw 1.2cqw; font-size: max(10px, .95cqw); max-width: none; border-radius: .9cqw; }
+  }
+
+  /* Mode mendesak */
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .clock.urgent .num { background: var(--red); animation: pulse 1s ease-in-out infinite; }
+  .clock.urgent .colon { animation: pulse 1s ease-in-out infinite; }
+  .clock.urgent .unit:last-child .num { animation-duration: .5s; }
+
+  /* Awan melayang */
+  @keyframes cloudmove { from { transform: translateX(0); } to { transform: translateX(var(--d)); } }
+  .cloud { animation: cloudmove linear infinite; }
+
+  /* Animasi ombak */
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-540px); } }
+  @keyframes foam  { from { transform: translateX(0); } to { transform: translateX(80px); } }
+  .wave { animation: drift linear infinite; }
+  .wv1 { animation-duration: 22s; }
+  .wv2 { animation-duration: 13s; }
+  .wv3 { animation-duration: 8s; }
+  .foam { animation: foam 1.6s linear infinite; }
+  .urgent-sea .wave { animation-duration: 4s; }
+  .urgent-sea .foam { animation-duration: .6s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cloud { animation: none; transform: translateX(var(--x)); }
+    .wave, .foam, .clock.urgent .num, .clock.urgent .colon { animation: none; }
+    button { transition: none; }
+    .boat { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <header class="top">
+    <div class="bar">
+      <div class="brand">Reimagine IT CORSA</div>
+    </div>
+
+    <div class="title">
+      <h1><span id="h1a">Jangan sampai</span> <em id="h1b">ketinggalan kapal</em></h1>
+      <p class="lead" id="lead"></p>
+    </div>
+
+    <div class="clock" id="clock" role="timer" aria-label="Sisa waktu">
+      <div class="unit" id="u-d" hidden><span class="num" id="n-d">00</span><span class="label">hari</span></div>
+      <span class="colon" id="c-d" hidden aria-hidden="true">:</span>
+      <div class="unit"><span class="num" id="n-h">00</span><span class="label">jam</span></div>
+      <span class="colon" aria-hidden="true">:</span>
+      <div class="unit"><span class="num" id="n-m">00</span><span class="label">menit</span></div>
+      <span class="colon" aria-hidden="true">:</span>
+      <div class="unit"><span class="num" id="n-s">00</span><span class="label">detik</span></div>
+    </div>
+
+    <div class="sceneWrap" id="sceneWrap" aria-hidden="true"></div>
+  </header>
+
+  <main class="bottom">
+    <p class="status" id="status">Menyiapkan hitung mundur…</p>
+    <p class="info" id="info"></p>
+    <div class="actions">
+      <button class="primary" id="btn-set" type="button">Atur waktu (detik)</button>
+      <button id="btn-pause" type="button">Jeda</button>
+      <button id="btn-reset" type="button">Mulai ulang</button>
+    </div>
+    <p class="note">Klik “Atur waktu” lalu masukkan jumlah detik. Contoh: 60 untuk 1 menit, 1800 untuk 30 menit, 3600 untuk 1 jam.</p>
+  </main>
+</div>
+
+<script>
+(function () {
+  var DEFAULT_SECONDS = 3600;
+  var totalMs = 0, remainingMs = 0, endAt = 0, running = false, timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var clock = $('clock');
+
+  /* ---------- Ilustrasi laut (dua rasio: portrait 1080 & landscape 1600) ---------- */
+  var boats = [];
+  function buildScene(W, cls, uid) {
+    var H = 300, b1 = W * .215, b2 = W * .5, b3 = W * .787;
+    var waves = function (y, amp) {
+      var d = 'M-540 ' + y + ' Q-405 ' + (y - amp) + ' -270 ' + y;
+      for (var x = -270; x < W + 540; x += 270) d += ' T' + (x + 270) + ' ' + y;
+      return d;
+    };
+    var cloud = function (y, sc, dur, frac) {
+      var dist = W + 320;
+      return '<g transform="translate(-160 ' + y + ')"><g class="cloud" style="--d:' + dist + 'px;--x:' + Math.round(dist * frac) + 'px;animation-duration:' + dur + 's;animation-delay:-' + (dur * frac).toFixed(1) + 's">' +
+        '<ellipse cx="0" cy="0" rx="' + 50 * sc + '" ry="' + 16 * sc + '"/>' +
+        '<ellipse cx="' + -14 * sc + '" cy="' + -10 * sc + '" rx="' + 26 * sc + '" ry="' + 16 * sc + '"/></g></g>';
+    };
+    var sign = function (x, label, w, bottom) {
+      var h = w / 2;
+      return '<g transform="translate(' + x + ' 0)">' +
+        '<line x1="0" y1="68" x2="0" y2="' + bottom + '" stroke="#11254A" stroke-width="4"/>' +
+        '<rect x="' + -h + '" y="26" width="' + w + '" height="44" rx="22" fill="#F6EBD3" stroke="#11254A" stroke-width="4"/>' +
+        '<rect x="' + (-h + 5) + '" y="31" width="' + (w - 10) + '" height="34" rx="17" fill="none" stroke="#D90F2E" stroke-width="2"/>' +
+        '<text x="0" y="57" text-anchor="middle" font-size="22" fill="#11254A">' + label + '</text></g>';
+    };
+    var s = '<svg class="scene ' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs>' +
+      '<linearGradient id="sky' + uid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6EBD3"/><stop offset="1" stop-color="#F7B98A"/></linearGradient>' +
+      '<linearGradient id="sea' + uid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6D9CC4"/><stop offset="1" stop-color="#11254A"/></linearGradient>' +
+      '<radialGradient id="sun' + uid + '"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#F9C768"/></radialGradient>' +
+      '</defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#sky' + uid + ')"/>' +
+      '<g fill="#FFF8EA">' + cloud(70, 1, 95, .2) + cloud(95, 1.3, 130, .5) + cloud(62, 1, 105, .75) + cloud(108, .8, 80, .95) + '</g>' +
+      '<circle cx="' + W * .64 + '" cy="180" r="48" fill="url(#sun' + uid + ')"/>' +
+      '<path d="M0 218 L0 180 Q55 148 125 182 Q160 200 185 218 Z" fill="#3F8F68"/>' +
+      '<path d="M' + (W - 215) + ' 218 Q' + (W - 170) + ' 176 ' + (W - 105) + ' 168 Q' + (W - 40) + ' 160 ' + W + ' 188 L' + W + ' 218 Z" fill="#3F8F68"/>' +
+      '<rect y="200" width="' + W + '" height="100" fill="url(#sea' + uid + ')"/>' +
+      '<g class="wave wv1"><path d="' + waves(226, 7) + '" fill="none" stroke="#B7D3EA" stroke-width="2.5" opacity=".7"/></g>' +
+      '<g class="wave wv2"><path d="' + waves(247, 10) + '" fill="none" stroke="#9CC0DE" stroke-width="2.5" opacity=".55"/></g>' +
+      '<g class="wave wv3"><path d="' + waves(270, 12) + '" fill="none" stroke="#7FA9CF" stroke-width="3" opacity=".4"/></g>' +
+      '<path d="M190 224 L' + (W - 225) + ' 224" stroke="#D90F2E" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>' +
+      sign(70, 'Start', 96, 176) + sign(W - 100, 'Finish', 108, 172) +
+      '<g class="boat" id="boat' + uid + '">' +
+      '<line x1="62" y1="130" x2="62" y2="218" stroke="#7A4A25" stroke-width="4"/>' +
+      '<line x1="96" y1="150" x2="96" y2="218" stroke="#7A4A25" stroke-width="3"/>' +
+      '<path d="M58 140 L22 214 H58 Z" fill="#F6EBD3"/><path d="M66 138 L108 214 H66 Z" fill="#EFE0BF"/>' +
+      '<path d="M100 160 L128 214 H100 Z" fill="#E7D5AE"/><path d="M62 130 L88 136 L62 144 Z" fill="#D90F2E"/>' +
+      '<path d="M12 214 H138 Q130 242 106 244 H44 Q20 242 12 214 Z" fill="#7A4A25"/>' +
+      '<rect x="14" y="224" width="122" height="5" fill="#D90F2E"/>' +
+      '<clipPath id="fc' + uid + '"><rect x="6" y="234" width="140" height="26"/></clipPath>' +
+      '<g clip-path="url(#fc' + uid + ')"><g class="foam"><path d="M-80 247 Q-60 239 -40 247 T0 247 T40 247 T80 247 T120 247 T160 247 T200 247" fill="none" stroke="#FFF8EA" stroke-width="3" stroke-linecap="round"/></g></g>' +
+      '</g></svg>';
+    return { html: s, off: 175, travel: W - 175 - 138 - 235, id: 'boat' + uid };
+  }
+  var sp = buildScene(1080, 'scene-p', 'p'), sl = buildScene(1600, 'scene-l', 'l');
+  $('sceneWrap').innerHTML = sp.html + sl.html;
+  boats = [sp, sl].map(function (o) { return { el: $(o.id), travel: o.travel, off: o.off }; });
+
+  /* ---------- Util ---------- */
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function fmtDuration(sec) {
+    var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600),
+        m = Math.floor(sec % 3600 / 60), s = sec % 60, out = [];
+    if (d) out.push(d + ' hari');
+    if (h) out.push(h + ' jam');
+    if (m) out.push(m + ' menit');
+    if (s || !out.length) out.push(s + ' detik');
+    return out.join(' ');
+  }
+  function fmtClockTime(ts) {
+    return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
+  }
+
+  /* ---------- Gerak kapal: halus tiap frame, sesuai sisa waktu ---------- */
+  var raf = null;
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function updateBoat(ms) {
+    var progress = totalMs ? 1 - ms / totalMs : 0;
+    var t = performance.now() / 1000;
+    var bob = (running && !reduceMotion) ? Math.sin(t * (urgent ? 4.5 : 2.2)) * (urgent ? 4 : 3) : 0;      // naik-turun diombang ombak
+    var tilt = (running && !reduceMotion) ? Math.sin(t * (urgent ? 3.4 : 1.7)) * (urgent ? 2.4 : 1.6) : 0;   // miring pelan
+    boats.forEach(function (b) {
+      b.el.setAttribute('transform',
+        'translate(' + (b.off + progress * b.travel).toFixed(2) + ' ' + bob.toFixed(2) + ') rotate(' + tilt.toFixed(2) + ' 75 235)');
+    });
+  }
+  function loop() {
+    if (!running) return;
+    updateBoat(Math.max(0, endAt - Date.now()));
+    raf = requestAnimationFrame(loop);
+  }
+  function startLoop() { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }
+
+  /* ---------- Teks sesuai kondisi: normal / mendesak / selesai ---------- */
+  var DEADLINE = ' Batas akhir: <strong>Kamis, 10 Desember 2026, pukul 16.00 WIB</strong>.';
+  var COPY = {
+    normal: ['Jangan sampai', 'ketinggalan kapal', 'Waktu tidak menunggu. Segera selesaikan misi sebelum kapal tiba di pulau tujuan.' + DEADLINE],
+    urgent: ['Sebentar lagi', 'kapal tiba!', 'Waktu hampir habis. Selesaikan misi sekarang juga!' + DEADLINE],
+    done:   ['Kapal sudah', 'tiba di tujuan', 'Waktu habis.' + DEADLINE]
+  };
+  var curState = '', urgent = false;
+  function setState(st) {
+    if (st === curState) return;
+    curState = st;
+    $('h1a').textContent = COPY[st][0];
+    $('h1b').textContent = COPY[st][1];
+    $('lead').innerHTML = COPY[st][2];
+  }
+
+  /* ---------- Render ---------- */
+  function render() {
+    var ms = running ? Math.max(0, endAt - Date.now()) : remainingMs;
+    var sec = Math.ceil(ms / 1000);
+    var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600),
+        m = Math.floor(sec % 3600 / 60), s = sec % 60;
+
+    var isDone = !running && remainingMs === 0 && totalMs > 0;
+    urgent = totalMs > 0 && sec > 0 && sec <= Math.min(300, totalMs / 1000 * 0.2);
+    clock.classList.toggle('urgent', urgent);
+    $('sceneWrap').classList.toggle('urgent-sea', urgent);
+    setState(isDone ? 'done' : urgent ? 'urgent' : 'normal');
+    if (running && urgent) $('status').textContent = 'Cepat! Waktu hampir habis';
+
+    var showDays = d > 0;
+    $('u-d').hidden = !showDays;
+    $('c-d').hidden = !showDays;
+    clock.classList.toggle('has-days', showDays);
+    $('n-d').textContent = pad(d);
+    $('n-h').textContent = pad(h);
+    $('n-m').textContent = pad(m);
+    $('n-s').textContent = pad(s);
+
+    updateBoat(ms);
+
+    document.title = (sec > 0 ? pad(h + d * 24) + ':' + pad(m) + ':' + pad(s) + ' · ' : '') + 'Countdown Survei IT CORSA';
+    if (running && ms <= 0) finish();
+  }
+
+  function setPauseButton(label, disabled) {
+    $('btn-pause').textContent = label;
+    $('btn-pause').disabled = !!disabled;
+  }
+
+  function finish() {
+    running = false; remainingMs = 0;
+    clearInterval(timer);
+    cancelAnimationFrame(raf);
+    clock.classList.add('done');
+    clock.classList.remove('paused');
+    $('status').textContent = 'Waktu habis';
+    $('info').innerHTML = 'Hitung mundur <b>' + fmtDuration(Math.round(totalMs / 1000)) + '</b> sudah selesai.';
+    setPauseButton('Jeda', true);
+    render();
+  }
+
+  function updateInfo() {
+    var totalSec = Math.round(totalMs / 1000);
+    var line = 'Durasi: <b>' + fmtDuration(totalSec) + '</b> (' + totalSec + ' detik)';
+    if (running) line += '. Berakhir pukul <b>' + fmtClockTime(endAt) + '</b>.';
+    $('info').innerHTML = line;
+  }
+
+  function start(seconds) {
+    totalMs = seconds * 1000;
+    remainingMs = totalMs;
+    endAt = Date.now() + totalMs;
+    running = true;
+    clock.classList.remove('done', 'paused');
+    setPauseButton('Jeda', false);
+    $('status').textContent = 'Hitung mundur berjalan';
+    updateInfo();
+    clearInterval(timer);
+    timer = setInterval(render, 250);
+    startLoop();
+    render();
+  }
+
+  function pause() {
+    if (!running) return;
+    remainingMs = Math.max(0, endAt - Date.now());
+    running = false;
+    clearInterval(timer);
+    cancelAnimationFrame(raf);
+    clock.classList.add('paused');
+    setPauseButton('Lanjutkan', false);
+    $('status').textContent = 'Dijeda';
+    updateInfo();
+    render();
+  }
+
+  function resume() {
+    if (running || remainingMs <= 0) return;
+    endAt = Date.now() + remainingMs;
+    running = true;
+    clock.classList.remove('paused');
+    setPauseButton('Jeda', false);
+    $('status').textContent = 'Hitung mundur berjalan';
+    updateInfo();
+    timer = setInterval(render, 250);
+    startLoop();
+    render();
+  }
+
+  /* ---------- Atur waktu lewat prompt() (detik) ---------- */
+  function askSeconds(defaultValue) {
+    var text = 'Masukkan waktu hitung mundur dalam DETIK.\nContoh: 60 = 1 menit, 3600 = 1 jam.';
+    while (true) {
+      var raw = prompt(text, defaultValue);
+      if (raw === null) return null;
+      raw = raw.trim().replace(/[.,\s]/g, '');
+      if (/^\d+$/.test(raw) && Number(raw) > 0) return Number(raw);
+      text = 'Input tidak valid. Isi dengan angka bulat lebih dari 0 (satuan detik).\nContoh: 90';
+      defaultValue = '';
+    }
+  }
+  function setTime() {
+    var current = totalMs ? Math.round(totalMs / 1000) : DEFAULT_SECONDS;
+    var seconds = askSeconds(current);
+    if (seconds !== null) start(seconds);
+  }
+
+  $('btn-set').addEventListener('click', setTime);
+  $('btn-pause').addEventListener('click', function () { running ? pause() : resume(); });
+  $('btn-reset').addEventListener('click', function () {
+    if (totalMs) start(Math.round(totalMs / 1000)); else setTime();
+  });
+
+  render();
+  $('status').textContent = 'Belum ada waktu yang diatur';
+  $('info').textContent = 'Klik “Atur waktu (detik)” untuk memulai.';
+  setPauseButton('Jeda', true);
+  window.addEventListener('load', function () {
+    setTimeout(function () { try { setTime(); } catch (e) {} }, 150);
+  });
+})();
+</script>
+</body>
+</html>
